@@ -41,3 +41,17 @@ test("title and narrated prologue are separate from gameplay, repeatable and ski
  h.click("Begin expedition");h.click("Enter the crypt");assert.equal(h.el("game").hidden,false);assert.equal(h.el("titleScene").hidden,true);
  h.click("Pause");h.click("Main menu");assert.equal(h.el("game").hidden,true);h.click("Continue expedition");assert.equal(h.el("prompt").textContent,"Your move");assert.equal(h.el("turn").textContent,0);
 });
+
+test("player instructions describe the currently selected switch controls",()=>{
+ const one=boot(initialAuto);
+ assert.equal(one.el("controlHint").textContent,"Wait for the highlight · Press your switch to choose");
+ one.click("How to play");
+ assert.match(one.el("titleText").textContent,/then press and release your switch to choose/);
+ assert.doesNotMatch(one.el("titleText").textContent,/\bSpace\b|\bEnter selects\b|Next switch/);
+ const two=boot({"narbe-scan-settings":JSON.stringify({autoScan:false})});
+ assert.equal(two.el("controlHint").textContent,"Next switch · advance | Select switch · choose");
+ two.click("How to play");
+ assert.match(two.el("titleText").textContent,/Your Next switch advances the highlight, and your Select switch chooses/);
+ assert.match(two.el("titleText").textContent,/Hold your Next switch to scan backwards/);
+ assert.doesNotMatch(two.el("titleText").textContent,/\bSpace\b|\bEnter selects\b/);
+});

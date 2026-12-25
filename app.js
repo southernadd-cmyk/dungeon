@@ -29,8 +29,8 @@ function highlight(item,state){
  for(const a of items)a.element.classList.toggle("scan",a.id===item?.id);
  $("scanstate").textContent=(current.autoScan?"Auto scan":"Manual scan")+(state.index<0?" · Ready":" · "+(state.index+1)+" of "+items.length);
  $("controlmode").textContent=current.autoScan?"ONE SWITCH · AUTO SCAN":"TWO SWITCHES · MANUAL SCAN";
- $("controlHint").textContent=current.autoScan?"Enter · select highlighted choice"+(current.spaceBrake?" | Space · brake":" | Space also selects"):"Space · advance | Enter · select";
- $("hint").textContent=current.autoScan?"Enter selects on release.":"Space advances · Enter selects.";
+ $("controlHint").textContent=current.autoScan?(state.parked?"Parked · Press your switch to resume":state.braked?"Paused · Press your pause switch to resume":"Wait for the highlight · Press your switch to choose"):"Next switch · advance | Select switch · choose";
+ $("hint").textContent=current.autoScan?"Your switch chooses on release.":"Next switch advances · Select switch chooses. Both act on release.";
  if(item?.element&&!state.suspended)item.element.scrollIntoView?.({block:"nearest",inline:"nearest"});
 }
 const scan=M.createChoiceScan({choice:true,holdThreshold:HOLD_THRESHOLD,statusHost:$("parkStatus"),getId:a=>a.id,getLabel:a=>a.label,getElement:a=>a.element,onHighlight:highlight,onSelect:choose,speak:text=>V.speak(text)});
@@ -50,7 +50,7 @@ function scene(kind){
  $("game").hidden=kind==="title";$("titleScene").hidden=kind!=="title";
 }
 const PROLOGUE="For a hundred years, the doors of the Forgotten Crypt remained sealed. Tonight, a bell rings beneath the earth. You descend alone, armed with a sword and two healing draughts. Three floors lie between you and the stolen Bell of Dawn. Find the stairs, choose your blessings and defeat the Bellkeeper.";
-const INSTRUCTIONS="Use Travel toward treasure or stairs to walk several safe steps at once. Travel stops when an enemy is near or a point of interest is reached. You can always move one step at a time. Attack adjacent enemies, guard and counter when a strike is announced, and open treasure. Choose a blessing at the end of each of the first two floors. Defeat the Bellkeeper on floor three and claim the Bell of Dawn. Look around describes the dungeon without spending a turn. Enter selects the highlighted choice in one-switch mode. In two-switch mode, Space advances and Enter selects. Both act on release. Choose Pause to access settings, restart or exit without spending a turn. Your expedition saves automatically after each action. Choose Continue expedition when you return.";
+const instructionsText=()=> "Use Travel toward treasure or stairs to walk several safe steps at once. Travel stops when an enemy is near or a point of interest is reached. You can always move one step at a time. Attack adjacent enemies, guard and counter when a strike is announced, and open treasure. Choose a blessing at the end of each of the first two floors. Defeat the Bellkeeper on floor three and claim the Bell of Dawn. Look around describes the dungeon without spending a turn. "+(mode()?"Wait for the highlight to reach your choice, then press and release your switch to choose.":"Your Next switch advances the highlight, and your Select switch chooses. Both act on release. Hold your Next switch to scan backwards.")+" Choose Pause to access settings, restart or exit without spending a turn. Your expedition saves automatically after each action. Choose Continue expedition when you return.";
 function titleCopy(kicker,heading,body){$("titleKicker").textContent=kicker;$("titleHeading").textContent=heading;$("titleText").textContent=body;}
 function prologue(){screen="intro";scene("title");titleCopy("CHAPTER I · THE FORGOTTEN CRYPT","The bell beneath the earth",PROLOGUE);$("prompt").textContent="Prologue";setItems([action("Enter the crypt",()=>play(s.message)),action("Repeat narration",prologue),action("Back to main menu",start)],PROLOGUE);}
 function play(announcement="",restoreId=null){if(!begun){begun=true;persist();}screen="play";scene("game");status();$("prompt").textContent=s.outcome?"Journey complete":s.phase==="upgrade"?"Choose your blessing":"Your move";const list=D.actions(s).map(a=>action(a.label,()=>{s=D.step(s,a.id);persist();if(s.outcome)sound(s.outcome==="won"?"win":"lose");play(s.message+(s.outcome||s.phase!=="explore"?"":" "+D.threats(s)));},a.id));if(s.outcome)list.push(action("New expedition",()=>confirmNew()));list.push(action("Look around",()=>play(D.describe(s),"inspect"),"inspect"),action("Pause",()=>pause(),"pause"));setItems(list,saveMessage(announcement),{restoreId});}
@@ -66,7 +66,7 @@ function pause(restoreId=null,announcement="Paused. Your expedition is unchanged
  action("Settings",()=>settings(),"settings"),
  action("Main menu",()=>start(),"main"),
  action("Exit game",()=>confirmExit(()=>pause("exit")),"exit"),
- action("Help",()=>pause("help",INSTRUCTIONS),"help")
+ action("Help",()=>pause("help",instructionsText()),"help")
  ],announcement,{restoreId});
 }
 function confirmExit(back){
@@ -96,12 +96,12 @@ function controlMenu(back){
   action("Two switches — manual scan"+(!mode()?" (current)":""),()=>{
    if(!mode()){back();return;}
    $("prompt").textContent="Confirm two-switch mode";
-   setItems([action("Cancel",()=>controlMenu(back)),action("Use two switches",()=>{M.setAutoScan(false);back();})],"Two switches require Space to advance and Enter to select. Choose Cancel if you only have one switch.");
+   setItems([action("Cancel",()=>controlMenu(back)),action("Use two switches",()=>{M.setAutoScan(false);back();})],"Two switches use your Next switch to advance and your Select switch to choose. Choose Cancel if you only have one switch.");
   },"manual"),
   action("Back",back)
  ],"One switch scans automatically. Two switches let you advance and select at your own pace.");
 }
-function instructions(){screen="instructions";scene("title");titleCopy("THE ADVENTURER'S GUIDE","How to play",INSTRUCTIONS);$("prompt").textContent="How to play";setItems([action("Repeat instructions",instructions),action("Back",()=>start("How to play"))],INSTRUCTIONS);}
+function instructions(){screen="instructions";scene("title");titleCopy("THE ADVENTURER'S GUIDE","How to play",instructionsText());$("prompt").textContent="How to play";setItems([action("Repeat instructions",instructions),action("Back",()=>start("How to play"))],instructionsText());}
 let returnScreen="start";
 function settings({fresh=true,restoreId=null,announcement=""}={}){
  if(screen!=="settings")returnScreen=screen;
